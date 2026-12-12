@@ -1,0 +1,16 @@
+{
+  "name": "haidan-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An always-on-top sea-urchin water reminder for the desktop.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "capture-idle": "electron . --capture=/tmp/haidan-idle.png --demo=idle --exit",
+    "capture-remind": "electron . --capture=/tmp/haidan-remind.png --demo=remind --exit",
+    "capture-settings": "electron . --capture=/tmp/haidan-settings.png --demo=settings --exit"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Urchin water buddy",
+    "description": "A draggable sea-urchin pet that floats above the DeepSeek Harness window and reminds you to drink water. Every 30 minutes it wiggles its spines and shows a speech bubble; when the window is hidden, reminders can also reach you as a system notification. Drag the urchin anywhere, click the little droplet counter to open its settings, and change the interval (15/30/45/60/90 minutes), pause reminders, log a cup, preview the reminder, or reset the position. It remembers its position and today's water count. The pet lives inside the Harness window, not over other apps, and reminders only run while DeepSeek Harness is open.",
+    "detail": "docs/DETAIL.md"
+  }
+}
