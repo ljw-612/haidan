@@ -238,13 +238,6 @@
   // Urchin artwork
   // -------------------------------------------------------------------------
 
-  const SPIKES = [
-    [-90, 24, 14], [-64, 20, 13], [-38, 26, 14], [-12, 17, 12],
-    [14, 24, 14], [40, 19, 13], [66, 26, 14], [92, 16, 12],
-    [118, 23, 14], [144, 20, 13], [170, 26, 12], [196, 17, 14],
-    [222, 23, 13], [248, 20, 14],
-  ]
-
   function dropShape(scale, fill) {
     return '<path d="M0 -11 C6 -2 10 4 10 8 A10 10 0 0 1 -10 8 C-10 4 -6 -2 0 -11 Z" fill="' +
       fill + '" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round" transform="scale(' + scale + ')"/>'
@@ -254,55 +247,6 @@
     return '<svg class="hd-water-icon" width="' + size + '" height="' + size + '" viewBox="0 0 16 16" aria-hidden="true">' +
       '<path d="M8 1.2 C10.8 5.1 12.6 7.6 12.6 9.6 A4.6 4.6 0 0 1 3.4 9.6 C3.4 7.6 5.2 5.1 8 1.2 Z" fill="#6FC3E4" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>' +
       '</svg>'
-  }
-
-  function spikeMarkup(rim) {
-    return SPIKES.map(function (spike, index) {
-      return '<g transform="rotate(' + spike[0] + ' 120 122)">' +
-        '<g class="hd-spike" style="--hd-i:' + index + '">' +
-        '<line x1="120" y1="54" x2="120" y2="' + (48 - spike[1]) + '" stroke="' + (rim ? '#FFF6E8' : INK) +
-        '" stroke-width="' + (spike[2] + (rim ? 5 : 0)) + '" stroke-linecap="round"/></g></g>'
-    }).join('')
-  }
-
-  function cheeksMarkup(muted) {
-    const fill = muted ? '#D98A70' : CHEEK
-    const opacity = muted ? ' opacity="0.6"' : ''
-    return '<g class="hd-cheeks"' + opacity + '>' +
-      '<ellipse class="hd-cheek" cx="82" cy="128" rx="13" ry="8" fill="' + fill + '" transform="rotate(-10 82 128)"/>' +
-      '<ellipse class="hd-cheek" cx="158" cy="128" rx="13" ry="8" fill="' + fill + '" transform="rotate(10 158 128)"/>' +
-      '</g>'
-  }
-
-  const FACES = {
-    idle: cheeksMarkup(false) +
-      '<g class="hd-eyes" fill="none" stroke="' + FACE_INK + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M92 107 L107 118 L92 129"/><path d="M148 107 L133 118 L148 129"/></g>' +
-      '<path d="M112 144 Q120 153 128 144" fill="none" stroke="' + FACE_INK + '" stroke-width="6" stroke-linecap="round"/>',
-    remind: cheeksMarkup(false) +
-      '<g>' +
-      '<ellipse cx="99" cy="117" rx="9" ry="10.5" fill="#FFF8EC" stroke="' + FACE_INK + '" stroke-width="3"/>' +
-      '<circle cx="100.5" cy="118.5" r="4.3" fill="' + FACE_INK + '"/><circle cx="102.2" cy="116.2" r="1.5" fill="#FFFFFF"/>' +
-      '<ellipse cx="141" cy="117" rx="9" ry="10.5" fill="#FFF8EC" stroke="' + FACE_INK + '" stroke-width="3"/>' +
-      '<circle cx="139.5" cy="118.5" r="4.3" fill="' + FACE_INK + '"/><circle cx="141.2" cy="116.2" r="1.5" fill="#FFFFFF"/>' +
-      '</g>' +
-      '<ellipse cx="120" cy="149" rx="7.5" ry="9.5" fill="' + FACE_INK + '" stroke="' + FACE_INK + '" stroke-width="2"/>' +
-      '<path d="M115 153 Q120 157 125 153" fill="none" stroke="' + CHEEK + '" stroke-width="4" stroke-linecap="round"/>' +
-      '<g transform="translate(168 88)"><g class="hd-sweat">' + dropShape(0.7, '#9BDBF2') + '</g></g>',
-    happy: cheeksMarkup(false) +
-      '<g fill="none" stroke="' + FACE_INK + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M92 121 Q100 107 108 121"/><path d="M132 121 Q140 107 148 121"/></g>' +
-      '<path d="M107 143 Q120 161 133 143 Z" fill="' + FACE_INK + '" stroke="' + FACE_INK + '" stroke-width="2" stroke-linejoin="round"/>' +
-      '<path d="M114 150 Q120 156 126 150" fill="none" stroke="' + CHEEK + '" stroke-width="5" stroke-linecap="round"/>',
-    sleepy: cheeksMarkup(true) +
-      '<g fill="none" stroke="' + FACE_INK + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M92 117 Q100 124 108 117"/><path d="M132 117 Q140 124 148 117"/></g>' +
-      '<ellipse cx="120" cy="149" rx="5" ry="6" fill="' + FACE_INK + '"/>' +
-      '<g transform="translate(158 92)"><g class="hd-sleep-bubble">' +
-      '<circle cx="0" cy="0" r="9" fill="#FFF8EC" stroke="' + INK + '" stroke-width="2.2"/>' +
-      '<circle cx="-3" cy="-3" r="2" fill="#FFFFFF"/>' +
-      '<path d="M0 0 H7 L0 8 H7" transform="translate(16 -14) scale(0.9)" fill="none" stroke="#FFF8EC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '</g></g>',
   }
 
   function buildUrchin() {
@@ -319,17 +263,13 @@
         '</g></g>'
     }).join('')
 
+    // Same reference body, ten short spines and dot eyes, on transparency.
+    // The traced path is only a hit target; it does not redraw the image.
     dom.urchin.innerHTML =
-      spikeMarkup(true) +
-      '<ellipse cx="120" cy="122" rx="83" ry="81" fill="#FFF6E8"/>' +
-      spikeMarkup(false) +
+      '<image class="hd-reference" href="assets/urchin.png" width="240" height="238.03099" pointer-events="none"/>' +
+      '<path class="hd-art-hit" d="M117.05 10.94 L119.45 11.16 L119.67 11.60 L121.20 12.03 L124.05 14.88 L124.05 29.32 L131.92 29.54 L141.77 31.50 L142.42 31.94 L143.96 31.94 L147.02 33.25 L148.11 33.25 L149.86 34.35 L152.71 35.00 L155.77 36.97 L158.40 37.41 L160.36 35.00 L161.46 34.57 L161.46 34.13 L162.77 33.47 L163.65 32.16 L164.74 31.72 L166.27 29.97 L167.37 29.54 L170.65 26.69 L171.96 26.03 L173.49 26.03 L174.37 26.47 L175.90 28.66 L178.09 30.63 L178.52 31.94 L178.30 34.35 L174.59 37.85 L168.46 42.44 L168.24 43.54 L169.99 44.85 L172.62 45.72 L173.71 46.82 L174.37 46.82 L175.46 47.91 L177.87 49.01 L180.27 51.19 L183.34 53.16 L186.18 56.01 L187.06 56.23 L191.43 60.82 L192.09 62.13 L193.62 63.23 L195.15 66.29 L197.56 68.48 L197.99 70.01 L199.31 71.10 L200.40 73.95 L201.06 74.38 L201.28 75.48 L203.25 78.54 L208.28 77.01 L214.18 74.17 L217.25 74.38 L219.87 75.70 L220.75 76.57 L220.97 78.98 L220.09 80.95 L220.31 82.26 L219.00 84.23 L215.93 85.10 L214.62 86.20 L212.87 86.42 L210.90 87.73 L206.96 89.04 L208.06 94.51 L209.37 98.01 L209.81 101.51 L210.46 102.83 L210.46 104.58 L210.90 105.23 L212.00 112.23 L211.78 115.08 L212.65 119.02 L212.43 135.86 L212.00 136.74 L211.56 142.21 L210.90 143.30 L210.90 144.83 L215.28 146.36 L218.12 146.36 L220.31 147.24 L222.72 147.24 L225.56 148.33 L227.09 149.86 L227.09 151.18 L228.40 153.14 L228.40 154.68 L227.31 156.43 L224.47 158.40 L220.53 158.18 L219.22 157.52 L216.59 157.52 L214.62 157.08 L213.97 156.43 L211.78 156.43 L208.28 155.33 L207.40 155.77 L206.96 157.96 L206.53 158.18 L205.65 161.02 L204.56 162.55 L203.68 165.40 L203.25 165.62 L201.49 169.33 L200.18 170.87 L200.18 171.52 L199.31 172.40 L198.87 173.71 L197.34 175.24 L196.24 177.43 L194.71 178.52 L194.28 179.84 L192.96 180.93 L192.96 181.37 L189.24 185.09 L188.81 185.09 L187.27 187.06 L185.09 188.15 L183.56 189.90 L178.96 192.96 L179.18 194.28 L180.49 195.59 L182.68 199.31 L182.90 200.40 L184.21 201.93 L184.87 204.12 L184.65 206.75 L183.34 209.37 L182.46 210.25 L180.27 211.12 L178.74 211.12 L177.87 210.68 L176.55 208.93 L174.59 207.62 L173.27 205.65 L172.84 204.12 L171.52 202.81 L170.21 199.31 L169.77 198.87 L168.90 198.87 L165.62 200.18 L164.08 201.49 L160.15 202.59 L158.83 203.68 L156.86 203.90 L155.55 204.78 L152.93 205.21 L150.52 206.53 L147.02 207.18 L144.39 208.28 L132.36 210.46 L119.89 211.12 L120.33 221.62 L119.89 222.72 L117.27 225.12 L115.08 225.56 L113.11 225.78 L112.23 225.34 L109.83 222.50 L109.17 217.47 L108.95 210.68 L107.42 210.25 L102.61 210.25 L101.29 209.81 L98.89 209.81 L98.45 209.37 L92.76 208.93 L90.57 208.28 L88.39 208.28 L81.60 206.31 L79.85 206.31 L68.26 202.15 L67.38 202.37 L67.38 203.25 L66.29 204.78 L66.07 206.53 L65.20 207.62 L64.98 208.93 L63.23 212.00 L62.57 214.18 L61.70 215.93 L60.60 217.03 L58.63 217.68 L56.44 217.68 L56.01 217.25 L54.04 217.03 L52.73 216.15 L51.63 213.75 L51.85 210.46 L56.23 202.15 L56.66 199.96 L57.98 197.34 L57.76 196.68 L57.32 196.68 L56.23 195.37 L54.91 195.15 L52.94 194.06 L51.41 192.53 L49.01 191.21 L46.82 188.81 L45.72 188.37 L43.10 185.09 L41.13 183.34 L40.04 181.15 L39.60 181.15 L38.72 180.05 L38.07 178.09 L36.97 176.99 L36.75 175.68 L34.57 172.18 L34.35 170.65 L33.47 169.33 L31.50 163.21 L27.35 164.74 L26.03 165.83 L22.53 167.15 L20.35 168.46 L17.28 168.46 L16.19 168.02 L14.44 165.83 L14.44 164.96 L13.35 163.43 L13.56 161.46 L15.10 160.15 L15.10 159.49 L16.19 158.18 L21.00 155.99 L21.88 155.99 L22.53 155.11 L28.22 152.49 L28.22 151.18 L27.35 148.99 L27.35 146.58 L26.91 145.93 L26.91 143.52 L26.47 142.64 L26.03 138.71 L26.25 136.08 L25.82 135.42 L25.82 123.83 L26.25 123.17 L26.47 116.17 L26.91 115.52 L27.13 111.80 L27.78 109.83 L19.69 109.61 L15.97 110.05 L14.44 108.95 L14.00 107.42 L12.25 105.89 L12.03 103.70 L13.78 101.29 L14.22 99.98 L15.75 98.89 L18.60 98.45 L26.69 98.45 L27.57 98.89 L30.63 98.67 L30.85 96.92 L31.94 95.17 L31.94 93.64 L33.04 92.11 L34.35 87.07 L35.00 86.42 L38.72 78.10 L40.47 75.70 L40.91 74.17 L42.22 72.85 L42.66 71.32 L43.76 70.23 L44.41 68.70 L45.51 67.82 L47.47 64.32 L50.10 61.70 L50.54 60.38 L52.51 58.85 L52.73 57.98 L54.69 56.88 L56.01 55.57 L55.79 54.69 L51.85 52.51 L48.35 49.01 L47.91 49.01 L47.91 48.57 L45.94 47.69 L44.63 45.94 L43.10 44.85 L42.66 43.97 L42.66 39.60 L43.54 38.07 L47.04 36.54 L50.10 37.19 L53.16 38.94 L54.48 41.13 L55.57 41.35 L56.66 42.44 L59.73 44.19 L61.04 45.72 L62.79 46.38 L64.98 48.35 L66.51 48.57 L67.38 47.47 L69.13 46.82 L70.45 45.94 L70.45 45.51 L73.07 44.19 L73.73 43.32 L77.89 41.35 L80.29 39.60 L81.82 39.38 L83.57 37.85 L86.20 36.75 L88.82 36.10 L93.42 34.13 L96.26 33.69 L97.79 32.82 L113.33 29.97 L112.89 24.94 L113.11 22.53 L113.55 21.88 L113.11 19.91 L113.55 14.22 L115.52 11.38 Z" fill="transparent"/>' +
       '<g class="hd-drops">' + drops + '</g>' +
-      '<g class="hd-sparkles">' + sparkles + '</g>' +
-      '<ellipse cx="120" cy="122" rx="76" ry="74" fill="' + BODY + '" stroke="' + INK + '" stroke-width="10"/>' +
-      '<ellipse cx="120" cy="128" rx="57" ry="52" fill="#3B4552" opacity="0.28"/>' +
-      Object.keys(FACES).map(function (name) {
-        return '<g class="hd-face' + (name === 'idle' ? ' is-active' : '') + '" data-face="' + name + '">' + FACES[name] + '</g>'
-      }).join('')
+      '<g class="hd-sparkles">' + sparkles + '</g>'
   }
 
   // -------------------------------------------------------------------------

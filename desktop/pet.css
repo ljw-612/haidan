@@ -553,3 +553,8 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* The reference artwork has its own contour; no extra cream halo. */
+.hd-pet::before { display: none; }
+.hd-reference { pointer-events: none; }
+.hd-art-hit { pointer-events: fill; }
