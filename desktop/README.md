@@ -1,87 +1,106 @@
 # 海胆喝水 · 桌面版
 
-一个独立的 macOS 桌面小宠物：透明、置顶、可以拖到桌面任何位置；**关掉 DeepSeek Harness 也不会消失**。
+一个透明、置顶、可拖动的 macOS 桌面小宠物。沿用上传图片中的身体、十根短刺、点状眼睛、嘴巴和配色，绿色背景已去掉。
 
-![海胆桌面版提醒](docs/remind.png)
-
-## 为什么会有这个版本
-
-仓库根目录的海胆是一个 **DeepSeek Harness 插件**：它注册在 Harness 的 `shell.overlay` 里，本质上是 Harness 网页渲染进程中的一个 React/DOM 元素。它只能：
-
-- 在 Harness 窗口的视口内拖动（坐标被限制在 `window.innerWidth / innerHeight`）；
-- 在 Harness 关闭时随渲染进程一起消失。
-
-桌面版则是一个**独立的 Electron 进程**：它有一个透明、无边框、置顶、覆盖整个工作区的窗口。海胆画在这个窗口里，所以可以拖到桌面任何位置；窗口除海胆、气泡按钮和设置面板外全部鼠标穿透，不会影响你在其他应用里工作。
-
-## 直接使用
-
-1. 双击 `dist/Haidan.app`。
-2. 如果 macOS 提示“无法验证开发者”：右键点击 App → **打开**。这是本地构建、adhoc 签名的 App，未做 Apple 公证；只需首次确认。
-3. 海胆会出现在屏幕右侧偏下的位置。按住海胆拖动即可；点下方水滴计数、右键海胆或悬停后点右上角小按钮打开设置。
-4. 退出：点菜单栏的海胆图标 → **退出**，或在设置里点 **退出海胆**。
-
-首次打开若没有其他状态，会有一段欢迎气泡。位置、间隔、暂停状态、今天的杯数和下次提醒时间都保存在 App 自己的 `localStorage` 里，关掉 DSH 再打开也不受影响。
-
-## 行为
-
-- 默认每 30 分钟提醒一次；可改为 15 / 30 / 45 / 60 / 90 分钟。
-- 提醒时先蹦跳、快速挥刺约 8 秒，然后保持气泡；海胆安静下来陪你。
-- 气泡正文是鼠标穿透的，只有「喝啦！」和「等会儿（5 分钟）」两个按钮接收点击。
-- 一旦点「喝啦！」记录一杯并重置计时；点「等会儿」则 5 分钟后再提醒。
-- 设置里可以暂停提醒、开启系统通知、预览提醒、复位位置或退出 App。
-- 系统通知是可选开关；macOS 首次可能需要通知权限。
-- 支持键盘：聚焦海胆后回车打开设置，方向键微调位置。
-- 只有一个实例；重复打开会唤回已有海胆。
-
-## 当前限制
-
-- 目前只覆盖**主显示器**的工作区；多显示器/跨屏拖动还没有做。
-- 提醒依赖 App 运行；从菜单栏退出后提醒停止。可以让它常驻，或后续加登录项。
-- 构建目标为 macOS arm64；内置的是本机 DeepSeek Harness 安装里的 Electron 44.7.0 运行时，因此 App 体积约 288 MB。
-- 不是 DSH 插件，不需要 DSH 运行；和仓库里的 DSH 插件可以同时使用，也可以只留桌面版。
-
-## 截图
-
-这些截图是 App 自己的 `capturePage` 渲染结果，背景是调试用的色块，不是 mock 页面：
-
-| 空闲 | 提醒 | 设置 |
-| --- | --- | --- |
-| ![idle](docs/idle.png) | ![remind](docs/remind.png) | ![settings](docs/settings.png) |
-
-| 欢迎 | 深色背景 |
-| --- | --- |
-| ![welcome](docs/welcome.png) | ![dark](docs/dark.png) |
-
-## 源码结构
-
-- `launcher.m`：**外层启动器**。一个很小的 Cocoa `NSTask` shim：双击 `dist/Haidan.app` 时，它直接启动内嵌的 Electron 后端，然后自己退出。因为本机构建复用了 DSH 的 Electron 运行时并做了 adhoc 签名，直接让 LaunchServices 启动这个 Electron bundle 会被拒绝；启动器绕开这一步，后端本身照常运行。
-- `Contents/Resources/backend/Haidan.app`：真正的 Electron 后端（透明置顶窗口、托盘、计时和宠物 UI）。
-- `main.js`：Electron 主进程。创建透明/置顶/屏幕工作区窗口，处理鼠标穿透 IPC、菜单栏托盘、系统通知和调试截图。
-- `preload.js`：最小 `contextBridge`，只暴露 `setIgnore / notify / quit / onDemo`。
-- `index.html` + `pet.css` + `pet.js`：海胆的 SVG 绘制、气泡、设置面板、拖拽、计时和 localStorage。
-- `assets/trayTemplate*.png`：菜单栏模板图标。
-- `assets/icon.icns`：App 图标。
-- `dist/Haidan.app`：已经构建好的启动器 App，内部包含完整后端；不依赖本目录的 `node_modules`。
-
-## 构建说明
-
-当前 `dist/Haidan.app` 的外层是一个很小的 Cocoa 启动器（`launcher.m` 编译而来），内嵌的后端是用本机 DeepSeek Harness 中已有的 Electron 44.7.0 运行时复制的（只保留 Electron 框架、helper 和主可执行文件，移除了 Harness 的 `app.asar` 与 runtime），放入应用代码后做 adhoc 签名：
+## 启动与退出
 
 ```sh
-codesign --force --deep --sign - --preserve-metadata=entitlements dist/Haidan.app/Contents/Resources/backend/Haidan.app
-codesign --force --sign - dist/Haidan.app
+npm install
+npm start
 ```
 
-外层启动器只负责 `NSTask` 启动后端，本身不进入 Dock，也不加载 Harness 的任何 UI。日志在 `~/Library/Logs/Haidan/launcher.log` 和 `backend.log`。
+也可以双击已构建的 `dist/Haidan-darwin-arm64/Haidan.app`。菜单栏海胆图标 →「退出」，或右键海胆 → 设置 →「退出海胆」。设置里的 × 只收起设置面板。
 
-如果要换 Electron 版本或在另一台 Mac 上从零构建，用 `desktop/package.json` 的源码入口安装 Electron，再用 `@electron/packager` 或 `electron-builder` 打包即可；业务代码不依赖任何 npm 运行时包。
+## 动作
 
-调试截图入口：
+- **待机**：轻轻浮动，每隔几秒眨眼，偶尔向两边小幅张望。
+- **点击**：轻晃回应，连续点击可以重新触发。
+- **拖起**：开始移动后轻微倾斜，松手后落稳。失去焦点或取消拖拽也会恢复。
+- **提醒**：轻轻蹦动，旁边出现水滴；约 8 秒后恢复安静，气泡继续保留。
+- **喝水**：点「喝啦！」后做两次小口喝水动作，再轻轻点头，回到待机。
+- **暂停**：保持慢速待机。
+
+动作没有增加四肢、装饰或新的五官。眼睛图层取自原素材，睁眼时与原透明 PNG 逐像素一致。遵循系统「减少动态效果」设置。隐藏应用后停止动作调度，恢复显示后继续。
+
+![动作预览](docs/actions.gif)
+
+喝水提醒、设置面板和原先的文案继续沿用：默认每 30 分钟，可选 15 / 30 / 45 / 60 / 90 分钟；「等会儿」延后 5 分钟。「试一下提醒」不会改杯数或正式计时。记录使用原来的 `haidan-desktop/v1`，位置、杯数、间隔和暂停状态会继续保留。
+
+## 专注计时
+
+右键海胆打开设置，或点菜单栏的「专注计时」。在「专注一会儿」选择 15 / 25 / 45 分钟（默认 25 分钟），点击「开始专注」。面板会收起，海胆下方显示剩余时间；点倒计时重新打开控制，可暂停、继续或提前结束。
+
+- 计时中海胆保持更轻微的呼吸，不主动张望；点击和拖动仍可用。
+- 暂停后剩余时间冻结；应用重启也能恢复运行或暂停的计时。
+- 专注及暂停期间暂缓喝水提醒。到期后显示一次完成提示，可选系统通知；点击「休息一下」收起。
+- 如果喝水已经到期，收起完成提示或提前结束后留 1 分钟间隔，再提醒喝水；原本尚未到期的提醒继续沿用原时间。
+- 隐藏海胆不会停止计时，也不会因完成而强行显示隐藏的海胆。退出应用后不发通知；下次打开按保存的结束时间判断，已到期的会显示完成提示。
+
+专注规则在 `src/shared/focus.mjs`，面板在 `src/renderer/focus-panel.mjs`。没有增加运行时依赖，沿用原来的本地存储键和海胆素材。
+
+![专注计时](docs/focus.png)
+
+## 目录
+
+```text
+desktop/
+  src/
+    main/                 Electron 窗口、托盘、IPC、截图
+      index.cjs
+      preload.cjs
+      capture.cjs
+    renderer/             原有喝水界面与交互
+      index.html
+      app.mjs
+      focus-panel.mjs     专注面板
+      styles.css
+      pet/
+        artwork.mjs       原图分层与透明命中轮廓
+        outline.mjs       轮廓数据
+        motion.mjs        动作切换、打断、定时器清理
+        motion.css        海胆图层样式
+        drag.mjs          拖拽与鼠标捕获
+    shared/
+      focus.mjs           专注计时、暂停、完成与提醒协调
+      state.mjs           设置、杯数、日期与存储键
+      i18n.mjs            中英文文案
+  assets/
+    urchin.png            原透明素材，保持不变
+    pet/                  身体和左右眼图层
+    icon.icns             应用图标
+  scripts/                启动、构建、素材处理
+  tests/                  Electron 实际交互与动作录制
+  docs/                   应用截图和动作预览
+  dist/                   本地构建产物，不提交
+```
+
+根目录的 `client.js`、`index.js`、`icon.svg` 等是独立的 DSH 插件入口。此次新增动作在桌面版中，插件继续保持现有行为。
+
+## 开发与构建
 
 ```sh
-dist/Haidan.app/Contents/Resources/backend/Haidan.app/Contents/MacOS/Haidan --capture=/tmp/pet.png --demo=remind --bg=sage --exit
+npm test
+npm run build
 ```
 
-调试截图和正常使用共用同一个后端单实例，运行前先退出正在运行的海胆。
+`npm start` 自动清除 `ELECTRON_RUN_AS_NODE`，避免终端环境把 Electron 当成 Node 启动。构建使用 npm 中的 Electron 和 `@electron/packager`，不依赖 Harness；按当前 Mac 架构输出 `dist/Haidan-darwin-arm64/Haidan.app` 或 `Haidan-darwin-x64/Haidan.app`，并执行本地 ad-hoc 签名验证。产物未做 Apple 公证。
 
-如果从终端运行且当前 shell 设置了 `ELECTRON_RUN_AS_NODE=1`，先 `env -u ELECTRON_RUN_AS_NODE`，否则 Electron 会以 Node 模式启动。
+`npm test` 在临时配置目录中启动真实 Electron，检查点击、拖拽、动作打断、喝水、预览、重启保存、透明区域穿透和系统减少动态效果；另有专注边界测试及 Electron 验收，检查暂停、恢复、到期、通知与喝水提醒的协调，不读取真实使用记录。
+
+```sh
+npm run capture-idle
+npm run capture-remind
+npm run capture-settings
+npm run capture-focus
+npm run capture-actions
+```
+
+截图命令直接写入 `docs/`；动作录制会输出临时帧清单的位置。使用 Pillow 合成预览：
+
+```sh
+python3 scripts/assemble-gallery.py /tmp/haidan-frames-xxxx/manifest.json docs/actions.gif
+```
+
+重新生成眼睛图层需要 Pillow 和 NumPy：`python3 scripts/prepare-pet.py`。正常启动不需要 Python。`scripts/legacy-launcher.m` 仅保留历史启动器源码，当前构建不使用。
+
+当前仍只覆盖主显示器工作区；退出应用后提醒停止。

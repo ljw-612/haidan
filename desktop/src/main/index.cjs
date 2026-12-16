@@ -3,6 +3,8 @@
 const { app, BrowserWindow, Notification, Tray, Menu, nativeImage, ipcMain, screen } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
+const { prepareCapture, scheduleCapture } = require('./capture.cjs')
+const ASSETS = path.join(__dirname, '../../assets')
 
 const argv = process.argv.slice(1)
 
@@ -17,6 +19,7 @@ const demo = argValue('demo') || 'idle'
 const captureBackground = argValue('bg') || 'sage'
 const exitAfterCapture = argv.includes('--exit')
 
+const captureSession = prepareCapture(app, capturePath)
 let mainWindow = null
 let tray = null
 let quitting = false
@@ -68,7 +71,7 @@ function createWindow() {
     focusable: true,
     acceptFirstMouse: true,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       backgroundThrottling: false,
@@ -81,11 +84,11 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.showInactive()
-    if (capturePath) scheduleCapture()
+    if (capturePath) capture()
   })
 
   mainWindow.webContents.on('did-finish-load', () => {
-    if (capturePath) scheduleCapture()
+    if (capturePath) capture()
   })
 
   mainWindow.on('closed', () => {
@@ -97,7 +100,12 @@ function createWindow() {
     console.error('renderer gone:', details && details.reason)
   })
 
-  mainWindow.loadFile(path.join(__dirname, 'index.html'), Object.keys(query).length ? { query } : undefined)
+  // backgroundThrottling:false keeps reminder timers alive, but Electron then
+  // leaves document.hidden false. Send actual window visibility separately.
+  mainWindow.on('hide', () => mainWindow.webContents.send('haidan:visibility', false))
+  mainWindow.on('show', () => mainWindow.webContents.send('haidan:visibility', true))
+
+  mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'), Object.keys(query).length ? { query } : undefined)
 
   screen.on('display-metrics-changed', () => {
     if (!mainWindow) return
@@ -108,7 +116,7 @@ function createWindow() {
 }
 
 function createTray() {
-  const iconPath = path.join(__dirname, 'assets', 'trayTemplate.png')
+  const iconPath = path.join(ASSETS, 'trayTemplate.png')
   if (!fs.existsSync(iconPath)) {
     console.warn('tray icon missing:', iconPath)
     if (process.platform === 'darwin') app.dock.show()
@@ -123,6 +131,14 @@ function createTray() {
     const menu = Menu.buildFromTemplate([
       { label: zh ? '海胆喝水提醒' : 'Urchin water buddy', enabled: false },
       { type: 'separator' },
+      {
+        label: zh ? '专注计时' : 'Focus timer',
+        click: () => {
+          if (!mainWindow) return
+          mainWindow.showInactive()
+          mainWindow.webContents.send('haidan:focus-open')
+        },
+      },
       {
         label: zh ? '现在提醒我' : 'Remind me now',
         click: () => {
@@ -188,66 +204,7 @@ app.on('window-all-closed', () => {
   app.quit()
 })
 
-// ---------------------------------------------------------------------------
-// Development-only visual capture. It renders the real app in a transparent
-// window, asks the renderer for the demo state and its bounding box, and writes
-// a PNG. This also lets a reviewer verify the UI without macOS screen-capture
-// permission because the page belongs to this app.
-// ---------------------------------------------------------------------------
 
-let captureScheduled = false
-
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-async function waitForDebug() {
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    try {
-      const ready = await mainWindow.webContents.executeJavaScript('Boolean(window.__haidanDebug)')
-      if (ready) return true
-    } catch (_error) {
-      // The renderer may not have finished loading yet.
-    }
-    await delay(100)
-  }
-  return false
-}
-
-async function scheduleCapture() {
-  if (captureScheduled || !capturePath || !mainWindow) return
-  captureScheduled = true
-  try {
-    mainWindow.showInactive()
-    await delay(500)
-    await waitForDebug()
-    await mainWindow.webContents.executeJavaScript(
-      'window.__haidanDebug && window.__haidanDebug.demo(' + JSON.stringify(demo) + ')',
-    )
-    await delay(1300)
-    const bounds = await mainWindow.webContents.executeJavaScript(
-      'window.__haidanDebug && window.__haidanDebug.bounds()',
-    )
-    const size = mainWindow.getContentSize()
-    let rect
-    if (bounds && Number.isFinite(bounds.x)) {
-      const padding = 26
-      const x = Math.max(0, Math.floor(bounds.x - padding))
-      const y = Math.max(0, Math.floor(bounds.y - padding))
-      const width = Math.min(size[0] - x, Math.ceil(bounds.width + padding * 2))
-      const height = Math.min(size[1] - y, Math.ceil(bounds.height + padding * 2))
-      rect = { x, y, width, height }
-    }
-    const image = await mainWindow.webContents.capturePage(rect)
-    fs.mkdirSync(path.dirname(capturePath), { recursive: true })
-    fs.writeFileSync(capturePath, image.toPNG())
-    console.log('captured', capturePath, image.getSize(), 'rect', rect || 'full')
-  } catch (error) {
-    console.error('capture failed:', error)
-  } finally {
-    if (exitAfterCapture) {
-      quitting = true
-      app.quit()
-    }
-  }
+function capture() {
+  scheduleCapture({ window: mainWindow, app, capturePath, demo, captureBackground, exitAfterCapture, session: captureSession })
 }

@@ -3,14 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "description": "An always-on-top sea-urchin water reminder for the desktop.",
-  "main": "main.js",
+  "main": "src/main/index.cjs",
   "scripts": {
-    "start": "electron .",
-    "capture-idle": "electron . --capture=/tmp/haidan-idle.png --demo=idle --exit",
-    "capture-remind": "electron . --capture=/tmp/haidan-remind.png --demo=remind --exit",
-    "capture-settings": "electron . --capture=/tmp/haidan-settings.png --demo=settings --exit"
+    "start": "node scripts/start.cjs",
+    "test": "node scripts/test.cjs",
+    "build": "node scripts/build.cjs",
+    "capture-idle": "node scripts/start.cjs --capture=docs/idle.png --demo=idle --bg=light --exit",
+    "capture-remind": "node scripts/start.cjs --capture=docs/remind.png --demo=remind --bg=light --exit",
+    "capture-settings": "node scripts/start.cjs --capture=docs/settings.png --demo=settings --bg=light --exit",
+    "capture-actions": "node scripts/test.cjs --gallery",
+    "capture-focus": "node scripts/start.cjs --capture=docs/focus.png --demo=focus-settings --bg=light --exit"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^45.5.0"
   }
 }

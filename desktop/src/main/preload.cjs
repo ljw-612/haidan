@@ -3,6 +3,16 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('haidanHost', {
+  onFocusOpen(callback) {
+    const listener = () => callback()
+    ipcRenderer.on('haidan:focus-open', listener)
+    return () => ipcRenderer.removeListener('haidan:focus-open', listener)
+  },
+  onVisibility(callback) {
+    const listener = (_event, visible) => callback(Boolean(visible))
+    ipcRenderer.on('haidan:visibility', listener)
+    return () => ipcRenderer.removeListener('haidan:visibility', listener)
+  },
   setIgnore(ignore) {
     ipcRenderer.send('haidan:set-ignore', Boolean(ignore))
   },
